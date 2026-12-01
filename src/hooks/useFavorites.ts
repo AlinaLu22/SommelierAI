@@ -9,6 +9,7 @@ export function useFavorites() {
   return {
     favorites: value,
     failed,
+    refresh: favoritesStore.reload,
     isFavorite: (wineId: string) =>
       value?.some((favorite) => favorite.wine.id === wineId) ?? false,
     toggle: (wine: WineSummary) => {

@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import { Tabs } from "expo-router/js-tabs";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -45,20 +44,6 @@ export default function PurchaseHistory() {
 
   return (
     <View style={styles.screen}>
-      <Tabs.Screen
-        options={{
-          headerRight: () =>
-            hasPurchases ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={confirmClear}
-                style={styles.headerButton}
-              >
-                <Text style={styles.headerButtonLabel}>Clear all</Text>
-              </Pressable>
-            ) : null,
-        }}
-      />
       <FlatList
         contentContainerStyle={[
           styles.content,
@@ -66,6 +51,17 @@ export default function PurchaseHistory() {
           removed && styles.contentWithSnackbar,
         ]}
         data={purchases ?? []}
+        ListHeaderComponent={
+          hasPurchases ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={confirmClear}
+              style={styles.clearAll}
+            >
+              <Text style={styles.clearAllLabel}>Clear all</Text>
+            </Pressable>
+          ) : undefined
+        }
         keyExtractor={(purchase) => purchase.id}
         renderItem={({ item }) => (
           <PurchaseRow
@@ -120,12 +116,13 @@ const styles = StyleSheet.create({
   contentWithSnackbar: {
     paddingBottom: 88,
   },
-  headerButton: {
+  clearAll: {
+    alignSelf: "flex-end",
     minHeight: 44,
     justifyContent: "center",
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.sm,
   },
-  headerButtonLabel: {
+  clearAllLabel: {
     fontSize: 15,
     fontWeight: "600",
     color: colors.accent,

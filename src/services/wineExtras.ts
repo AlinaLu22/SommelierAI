@@ -1,8 +1,11 @@
-import { mockWineExtras } from "@/mocks/extrasMock";
+import { getCocktailForWine } from "@/services/cocktails";
+import { recipeProvider } from "@/services/recipes";
 import type { WineExtras } from "@/types/favorite";
+import type { WineSummary } from "@/types/purchase";
 
-export async function fetchWineExtras(wineId: string): Promise<WineExtras> {
-  // TODO: Request the music and food pairing for `wineId` from the backend.
-  console.log("[extras] using mock music and food pairing for", wineId);
-  return mockWineExtras;
+export async function getExtrasForWine(wine: WineSummary): Promise<WineExtras> {
+  return {
+    cocktail: getCocktailForWine(wine),
+    foodPairing: await recipeProvider.getFoodPairingForWine(wine),
+  };
 }

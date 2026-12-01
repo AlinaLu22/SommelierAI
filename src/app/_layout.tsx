@@ -13,6 +13,10 @@ export default function RootLayout() {
           // The title is only used as the back button label on iOS.
           options={{ headerShown: false, title: "Back" }}
         />
+        <Stack.Screen
+          name="(auth)"
+          options={{ headerShown: false, title: "Back" }}
+        />
       </Stack>
     </GestureHandlerRootView>
   );

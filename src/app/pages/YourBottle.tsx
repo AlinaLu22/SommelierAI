@@ -48,7 +48,7 @@ export default function YourBottle() {
               onPress={() => toggle(purchase.wine)}
               style={styles.largeButton}
             />
-            <ExtrasSection />
+            <ExtrasSection wineId={purchase.wine.id} />
           </>
         ) : purchases ? (
           <NoPurchases />

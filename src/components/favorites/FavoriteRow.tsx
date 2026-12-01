@@ -19,7 +19,7 @@ export function FavoriteRow({ favorite, onPress, onRemove }: Props) {
     <View style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityHint="Opens the music and food pairing"
+        accessibilityHint="Opens the cocktail and food pairing"
         onPress={onPress}
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}
       >
@@ -32,12 +32,15 @@ export function FavoriteRow({ favorite, onPress, onRemove }: Props) {
             {wine.winery}
           </Text>
           <View style={styles.extras}>
-            <Icon
-              name="musical-notes-outline"
-              size={16}
-              color={colors.textMuted}
-              accessibilityLabel="Music saved"
-            />
+            {favorite.cocktail ? (
+              <Icon
+                family="material-community"
+                name="glass-cocktail"
+                size={16}
+                color={colors.textMuted}
+                accessibilityLabel="Cocktail saved"
+              />
+            ) : null}
             <Icon
               name="restaurant-outline"
               size={16}

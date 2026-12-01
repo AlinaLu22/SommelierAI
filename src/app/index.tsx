@@ -24,7 +24,22 @@
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useAuth } from "@/hooks/useAuth";
+import { reportSaveError } from "@/utils/dialogs";
+import { replaceFlow } from "@/utils/replaceFlow";
+
 export default function Index() {
+  const { signOut } = useAuth();
+
+  async function signOutAndRestart() {
+    try {
+      await signOut();
+      replaceFlow("/sign-up");
+    } catch (error) {
+      reportSaveError("Couldn't sign out")(error);
+    }
+  }
+
   return (
     <View style={styles.container}>
       <Link href="/pages/OneBottleInfo" asChild>
@@ -50,6 +65,32 @@ export default function Index() {
           <Text style={styles.buttonText}>Open Purchase history</Text>
         </Pressable>
       </Link>
+
+      <Link href="/pages/Profile" asChild>
+        <Pressable style={styles.button}>
+          <Text style={styles.buttonText}>Open My profile</Text>
+        </Pressable>
+      </Link>
+
+      <Link href="/pages/Settings" asChild>
+        <Pressable style={styles.button}>
+          <Text style={styles.buttonText}>Open Settings</Text>
+        </Pressable>
+      </Link>
+
+      <Link href="/sign-up" asChild>
+        <Pressable style={styles.button}>
+          <Text style={styles.buttonText}>Open Sign up</Text>
+        </Pressable>
+      </Link>
+
+      <Pressable
+        accessibilityRole="button"
+        style={styles.button}
+        onPress={signOutAndRestart}
+      >
+        <Text style={styles.buttonText}>Sign out (dev)</Text>
+      </Pressable>
     </View>
   );
 }

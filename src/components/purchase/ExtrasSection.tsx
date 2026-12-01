@@ -2,10 +2,12 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/Icon";
+import { SoonBadge } from "@/components/ui/SoonBadge";
 import { ENABLED_EXTRAS } from "@/constants/extras";
 import { colors, radius, shadows, spacing } from "@/constants/theme";
+import { openPlaceholder } from "@/utils/openPlaceholder";
 
-export function ExtrasSection() {
+export function ExtrasSection({ wineId }: { wineId: string }) {
   if (ENABLED_EXTRAS.length === 0) return null;
 
   return (
@@ -18,19 +20,22 @@ export function ExtrasSection() {
           <Pressable
             key={extra.id}
             accessibilityRole="button"
-            accessibilityLabel={`${extra.label}, coming soon`}
-            onPress={() =>
-              router.push({
-                pathname: "/pages/ExtraPlaceholder",
-                params: { extra: extra.id },
-              })
+            accessibilityLabel={
+              extra.page ? extra.label : `${extra.label}, coming soon`
             }
+            onPress={() => {
+              if (extra.page) {
+                router.push({ pathname: extra.page, params: { wineId } });
+              } else openPlaceholder(extra.id);
+            }}
             style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
           >
-            <Text style={styles.badge} maxFontSizeMultiplier={1.2}>
-              Soon
-            </Text>
-            <Icon name={extra.icon} size={26} color={colors.accent} />
+            {extra.page ? null : (
+              <View style={styles.badge}>
+                <SoonBadge />
+              </View>
+            )}
+            <Icon {...extra.icon} size={26} color={colors.accent} />
             <Text
               style={styles.label}
               numberOfLines={2}
@@ -74,15 +79,11 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.75,
   },
+  // In the corner, so tiles with and without it line up.
   badge: {
-    alignSelf: "flex-end",
-    overflow: "hidden",
-    paddingHorizontal: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accentSoft,
-    color: colors.accent,
-    fontSize: 10,
-    fontWeight: "700",
+    position: "absolute",
+    top: spacing.xs,
+    right: spacing.xs,
   },
   label: {
     fontSize: 12,

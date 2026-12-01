@@ -5,15 +5,15 @@ import { colors, radius, shadows, spacing } from "@/constants/theme";
 
 type Props = {
   message: string;
-  actionLabel: string;
-  onAction: () => void;
+  actionLabel?: string;
+  onAction?: () => void;
   onDismiss: () => void;
   duration?: number;
 };
 
 /**
- * A message at the bottom of the screen that hides itself. Give it a new `key`
- * to restart the timer.
+ * A message at the bottom of the screen that hides itself, with an optional
+ * action. Give it a new `key` to restart the timer.
  */
 export function Snackbar({
   message,
@@ -31,14 +31,19 @@ export function Snackbar({
 
   return (
     <View style={styles.snackbar} accessibilityLiveRegion="polite">
-      <Text style={styles.message}>{message} ·</Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onAction}
-        style={styles.action}
-      >
-        <Text style={styles.actionLabel}>{actionLabel}</Text>
-      </Pressable>
+      <Text style={styles.message}>
+        {message}
+        {actionLabel ? " ·" : ""}
+      </Text>
+      {actionLabel ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onAction}
+          style={styles.action}
+        >
+          <Text style={styles.actionLabel}>{actionLabel}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -50,6 +55,7 @@ const styles = StyleSheet.create({
     right: spacing.lg,
     bottom: spacing.lg,
     maxWidth: 568,
+    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,

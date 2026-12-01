@@ -1,4 +1,10 @@
-import { Pressable, StyleSheet, Text, type ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  type ViewStyle,
+} from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -9,6 +15,8 @@ type Props = {
   variant?: "primary" | "secondary" | "text";
   icon?: IconName;
   disabled?: boolean;
+  /** Shows a spinner and ignores taps. */
+  loading?: boolean;
   style?: ViewStyle;
 };
 
@@ -18,15 +26,18 @@ export function AppButton({
   variant = "primary",
   icon,
   disabled = false,
+  loading = false,
   style,
 }: Props) {
   const isPrimary = variant === "primary";
+  const isInactive = disabled || loading;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isInactive, busy: loading }}
+      disabled={isInactive}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -36,21 +47,27 @@ export function AppButton({
         style,
       ]}
     >
-      {icon ? (
+      {loading ? (
+        <ActivityIndicator
+          color={isPrimary ? colors.onFilled : colors.accent}
+        />
+      ) : icon ? (
         <Icon
           name={icon}
           size={20}
           color={isPrimary ? colors.onFilled : colors.accent}
         />
       ) : null}
-      <Text
-        style={[
-          styles.label,
-          isPrimary ? styles.primaryLabel : styles.secondaryLabel,
-        ]}
-      >
-        {label}
-      </Text>
+      {loading ? null : (
+        <Text
+          style={[
+            styles.label,
+            isPrimary ? styles.primaryLabel : styles.secondaryLabel,
+          ]}
+        >
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }

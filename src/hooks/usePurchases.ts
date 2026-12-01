@@ -14,6 +14,7 @@ export function usePurchases() {
   return {
     purchases: value,
     failed,
+    refresh: purchasesStore.reload,
     /** Resolves with `true` if the purchase was removed. */
     remove: (purchase: Purchase) =>
       removePurchase(purchase.id).then(

@@ -3,14 +3,17 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { Card, EmptyText } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import { ENABLED_EXTRAS } from "@/constants/extras";
+import { ENABLED_EXTRAS, LEGAL_PAGES } from "@/constants/extras";
 import { screenHeaderOptions } from "@/constants/header";
+import { SOON_PAGES } from "@/constants/soonPages";
 import { colors, shadows, spacing } from "@/constants/theme";
 
-/** One placeholder screen shared by all the "Extras" tiles. */
+/** One placeholder screen for everything that is coming soon. */
 export default function ExtraPlaceholder() {
   const { extra: extraId } = useLocalSearchParams<{ extra?: string }>();
-  const extra = ENABLED_EXTRAS.find((item) => item.id === extraId);
+  const extra = [...ENABLED_EXTRAS, ...LEGAL_PAGES, ...SOON_PAGES].find(
+    (item) => item.id === extraId,
+  );
 
   return (
     <>
@@ -19,7 +22,7 @@ export default function ExtraPlaceholder() {
         <Card style={shadows.soft}>
           {extra ? (
             <View style={styles.content}>
-              <Icon name={extra.icon} size={64} color={colors.accent} />
+              <Icon {...extra.icon} size={64} color={colors.accent} />
               <Text style={styles.title} accessibilityRole="header">
                 {extra.label}
               </Text>

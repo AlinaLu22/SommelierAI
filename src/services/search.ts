@@ -57,6 +57,10 @@ export async function saveTasteProfile(draft: TasteDraft): Promise<void> {
   }));
 }
 
+export async function clearTasteProfile(): Promise<void> {
+  await tasteProfileStore.update(() => null);
+}
+
 export function getRecentSearches(): Promise<string[]> {
   return recentSearchesStore.load();
 }

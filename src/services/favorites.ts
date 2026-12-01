@@ -1,14 +1,20 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { mockWine } from "@/mocks/wineMock";
+import { getCocktailForWine, isCocktailRecipe } from "@/services/cocktails";
 import { getPurchases } from "@/services/purchases";
+import { isFoodPairing, recipeProvider } from "@/services/recipes";
 import { createStoredList } from "@/services/storedValue";
-import { fetchWineExtras } from "@/services/wineExtras";
+import { getExtrasForWine } from "@/services/wineExtras";
 import type { Favorite } from "@/types/favorite";
 import type { WineSummary } from "@/types/purchase";
 import { toWineSummary } from "@/utils/toWineSummary";
 
 // TODO: Sync favorites with the backend once there is one.
+
+function isDishList(value: unknown): boolean {
+  return Array.isArray(value) && value.every(isFoodPairing);
+}
 
 function isFavoriteEntry(value: unknown): value is Favorite {
   const favorite = value as Partial<Favorite> | null;
@@ -16,14 +22,74 @@ function isFavoriteEntry(value: unknown): value is Favorite {
     typeof favorite?.wine?.id === "string" &&
     typeof favorite.wine.name === "string" &&
     typeof favorite.addedAt === "string" &&
-    typeof favorite.music?.title === "string" &&
-    Array.isArray(favorite.foodPairing)
+    (favorite.cocktail === null || isCocktailRecipe(favorite.cocktail)) &&
+    isDishList(favorite.foodPairing)
   );
 }
 
 async function createFavorite(wine: WineSummary): Promise<Favorite> {
-  const extras = await fetchWineExtras(wine.id);
+  const extras = await getExtrasForWine(wine);
   return { wine, ...extras, addedAt: new Date().toISOString() };
+}
+
+/**
+ * An older saved favorite. It may have `music` instead of a cocktail, and food
+ * pairing as a list of dish names.
+ */
+type SavedEntry = {
+  wine?: Partial<WineSummary>;
+  cocktail?: unknown;
+  foodPairing?: unknown;
+  music?: unknown;
+};
+
+/** Returns the favorite in today's shape, or `undefined` if it already is. */
+async function upgradeFavorite(
+  entry: SavedEntry,
+): Promise<SavedEntry | undefined> {
+  const { id, color } = entry.wine ?? {};
+  if (typeof id !== "string") return undefined;
+
+  const hasCocktail =
+    !("music" in entry) &&
+    (entry.cocktail === null || isCocktailRecipe(entry.cocktail));
+  const hasDishes = isDishList(entry.foodPairing);
+  if (hasCocktail && hasDishes) return undefined;
+
+  const wine = {
+    ...entry.wine,
+    id,
+    color: typeof color === "string" ? color : "",
+  } as WineSummary;
+  const result: SavedEntry = {
+    ...entry,
+    cocktail: isCocktailRecipe(entry.cocktail)
+      ? entry.cocktail
+      : getCocktailForWine(wine),
+    foodPairing: hasDishes
+      ? entry.foodPairing
+      : await recipeProvider.getFoodPairingForWine(wine),
+  };
+  delete result.music;
+  return result;
+}
+
+/** Returns `undefined` if every favorite is already up to date. */
+async function upgradeFavorites(data: unknown): Promise<unknown> {
+  if (!Array.isArray(data)) return undefined;
+  let hasChanges = false;
+
+  const upgraded = await Promise.all(
+    data.map(async (item: unknown) => {
+      const result = item
+        ? await upgradeFavorite(item as SavedEntry)
+        : undefined;
+      if (result) hasChanges = true;
+      return result ?? item;
+    }),
+  );
+
+  return hasChanges ? upgraded : undefined;
 }
 
 /** The first version saved only wine IDs. Turns those into snapshots. */
@@ -45,11 +111,15 @@ async function migrateFromIds(): Promise<Favorite[]> {
 export const favoritesStore = createStoredList(
   "favorites:v2",
   isFavoriteEntry,
-  migrateFromIds,
+  { migrate: migrateFromIds, upgrade: upgradeFavorites },
 );
 
 export function getFavorites(): Promise<Favorite[]> {
   return favoritesStore.load();
+}
+
+export async function clearFavorites(): Promise<void> {
+  await favoritesStore.update(() => []);
 }
 
 export async function isFavorite(wineId: string): Promise<boolean> {
@@ -57,8 +127,22 @@ export async function isFavorite(wineId: string): Promise<boolean> {
   return favorites.some((favorite) => favorite.wine.id === wineId);
 }
 
+const togglesInProgress = new Map<string, Promise<boolean>>();
+
 /** Resolves with `true` if the wine is a favorite afterwards. */
-export async function toggleFavorite(wine: WineSummary): Promise<boolean> {
+export function toggleFavorite(wine: WineSummary): Promise<boolean> {
+  // Adding takes a moment, and a second tap meanwhile must not undo the first.
+  let toggle = togglesInProgress.get(wine.id);
+  if (!toggle) {
+    toggle = applyToggle(wine).finally(() => {
+      togglesInProgress.delete(wine.id);
+    });
+    togglesInProgress.set(wine.id, toggle);
+  }
+  return toggle;
+}
+
+async function applyToggle(wine: WineSummary): Promise<boolean> {
   // Prepared first, because the update itself has to be synchronous. Removing
   // needs no extras, so it also works if they can't be fetched.
   const added = (await isFavorite(wine.id))

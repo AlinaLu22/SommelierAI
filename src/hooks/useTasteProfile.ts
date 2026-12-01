@@ -10,6 +10,7 @@ export function useTasteProfile() {
     /** `undefined` while loading, `null` if nothing is saved yet. */
     profile: value,
     failed,
+    refresh: tasteProfileStore.reload,
     /** Resolves with `true` if the taste was saved. */
     save: (draft: TasteDraft) =>
       saveTasteProfile(draft).then(

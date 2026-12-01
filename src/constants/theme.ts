@@ -10,6 +10,9 @@ export const colors = {
   kosher: "#1E7F45",
   notKosher: "#6B6B6B",
   onFilled: "#FFFFFF",
+  error: "#B3261E",
+  devBanner: "#FFE58A",
+  backdrop: "rgba(31, 26, 28, 0.45)",
 };
 
 export const spacing = {
