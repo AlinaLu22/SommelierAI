@@ -28,7 +28,9 @@ function HeaderContent({ wine }: { wine: Wine }) {
       </Text>
       <Text style={styles.winery}>{wine.winery}</Text>
       <Text style={styles.details}>
-        {wine.year} · {WINE_TYPE_LABELS[wine.type]} · {wine.region}
+        {[wine.year, wine.type && WINE_TYPE_LABELS[wine.type], wine.region]
+          .filter(Boolean)
+          .join(" · ")}
       </Text>
       <KosherBadge isKosher={wine.isKosher} />
     </View>

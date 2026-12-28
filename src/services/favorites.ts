@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { mockWine } from "@/mocks/wineMock";
 import { getCocktailForWine, isCocktailRecipe } from "@/services/cocktails";
-import { getPurchases } from "@/services/purchases";
+import { getPurchases, isWineExtras } from "@/services/purchases";
 import { isFoodPairing, recipeProvider } from "@/services/recipes";
 import { createStoredList } from "@/services/storedValue";
 import { getExtrasForWine } from "@/services/wineExtras";
@@ -28,7 +28,13 @@ function isFavoriteEntry(value: unknown): value is Favorite {
 }
 
 async function createFavorite(wine: WineSummary): Promise<Favorite> {
-  const extras = await getExtrasForWine(wine);
+  // A bought wine keeps the cocktail and dish that were saved with it.
+  const bought = (await getPurchases().catch(() => [])).find(
+    (purchase) => purchase.wine.id === wine.id,
+  );
+  const extras = isWineExtras(bought?.extras)
+    ? bought.extras
+    : await getExtrasForWine(wine);
   return { wine, ...extras, addedAt: new Date().toISOString() };
 }
 

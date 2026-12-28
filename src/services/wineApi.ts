@@ -1,5 +1,6 @@
 import { mockShelfWines } from "@/mocks/shelfMock";
 import { mockReviews, mockShopPrices, mockWine } from "@/mocks/wineMock";
+import { findScannedWine } from "@/services/scannedWines";
 import type { Review, ShopPrice, Wine } from "@/types/wine";
 
 // TODO: Replace every function body in this file with a real API call.
@@ -25,40 +26,33 @@ function mockRequest<T>(
   });
 }
 
-/** Mock only: unknown IDs and photos get the default wine. */
-function findMockWine(wineId: string): Wine {
-  return mockShelfWines.find((wine) => wine.id === wineId) ?? mockWine;
+function findMockWine(wineId: string): Wine | undefined {
+  if (wineId === mockWine.id) return mockWine;
+  return mockShelfWines.find((wine) => wine.id === wineId);
 }
 
-export function fetchWine(wineIdOrImageUri: string): Promise<Wine | null> {
-  // TODO: Look up by ID, or upload the image to the recognition endpoint.
-  // The response should set `imageUri` to the bottle picture's internet URL.
-  return mockRequest<Wine | null>(
-    wineIdOrImageUri,
-    findMockWine(wineIdOrImageUri),
-    null,
-  );
+/** A scanned wine, or one of the sample wines used by the developer menu. */
+export async function fetchWine(wineId: string): Promise<Wine | null> {
+  const scanned = await findScannedWine(wineId);
+  if (scanned) return scanned;
+  return mockRequest<Wine | null>(wineId, findMockWine(wineId) ?? null, null);
 }
 
-export function fetchWineDescription(
-  wineIdOrImageUri: string,
+export async function fetchWineDescription(
+  wineId: string,
 ): Promise<string | null> {
-  // TODO: Call the description endpoint.
-  return mockRequest<string | null>(
-    wineIdOrImageUri,
-    findMockWine(wineIdOrImageUri).description,
-    null,
-  );
+  return (await fetchWine(wineId))?.description ?? null;
 }
 
-export function fetchShopPrices(
-  wineIdOrImageUri: string,
-): Promise<ShopPrice[]> {
+// Prices and reviews only exist for the sample wines: showing made-up ones for a
+// real bottle would mislead.
+
+export function fetchShopPrices(wineId: string): Promise<ShopPrice[]> {
   // TODO: Call the price comparison endpoint (will likely need the user's location).
-  return mockRequest(wineIdOrImageUri, mockShopPrices, []);
+  return mockRequest(wineId, findMockWine(wineId) ? mockShopPrices : [], []);
 }
 
-export function fetchReviews(wineIdOrImageUri: string): Promise<Review[]> {
+export function fetchReviews(wineId: string): Promise<Review[]> {
   // TODO: Call the reviews endpoint (add pagination for "See all reviews").
-  return mockRequest(wineIdOrImageUri, mockReviews, []);
+  return mockRequest(wineId, findMockWine(wineId) ? mockReviews : [], []);
 }

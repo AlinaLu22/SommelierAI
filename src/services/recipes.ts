@@ -2,17 +2,25 @@
  * All food pairing and recipe data comes through here, so the mock can be
  * replaced by the backend in one line.
  */
-import { mockRecipeProvider } from "@/mocks/recipesMock";
+import { databaseRecipeProvider } from "@/services/databaseRecipes";
 import { createStoredValue } from "@/services/storedValue";
 import type { WineSummary } from "@/types/purchase";
 import type { DishRecipe, FoodPairing } from "@/types/recipe";
 
+export type PairingOptions = {
+  /** Dish IDs not to pick again, e.g. the one saved with the last purchase. */
+  avoidIds?: readonly string[];
+};
+
 export interface RecipeProvider {
-  getFoodPairingForWine(wine: WineSummary): Promise<FoodPairing[]>;
+  getFoodPairingForWine(
+    wine: WineSummary,
+    options?: PairingOptions,
+  ): Promise<FoodPairing[]>;
   getRecipe(recipeId: string): Promise<DishRecipe | null>;
 }
 
-export const recipeProvider: RecipeProvider = mockRecipeProvider;
+export const recipeProvider: RecipeProvider = databaseRecipeProvider;
 
 /** Checks that saved data is a dish the screens can show. */
 export function isFoodPairing(value: unknown): value is FoodPairing {

@@ -1,11 +1,17 @@
 export type WineType = "red" | "white" | "rose" | "sparkling";
 
+/** How sweet a still wine is. */
+export type WineSweetness = "dry" | "semi-dry" | "semi-sweet" | "sweet";
+
 export type Wine = {
   id: string;
   name: string;
   winery: string;
-  year: number;
-  type: WineType;
+  /** Unknown for some scanned wines. */
+  year?: number;
+  type?: WineType;
+  /** Unknown for some scanned wines; those are treated as dry. */
+  sweetness?: WineSweetness;
   region: string;
   /** `null` means we don't know. */
   isKosher: boolean | null;

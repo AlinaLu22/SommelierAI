@@ -1,0 +1,3 @@
+name,producer,vintage,type,country,region,grapes,kosher,description
+Example Reserve Cabernet,Example Winery,2021,red,Israel,Galilee,Cabernet Sauvignon,yes,"Replace these example rows with your own wines, then save the file as my_wines.csv."
+Example Chardonnay,Example Winery,2023,white,Israel,Golan Heights,Chardonnay,yes,"Leave kosher empty if you don't know; use yes or no otherwise."

@@ -1,13 +1,20 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ActiveSearchChip } from "@/components/search/ActiveSearchChip";
+import { AppButton } from "@/components/ui/AppButton";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
+import { MAX_BOTTLES_PER_ROW } from "@/constants/api";
 import { colors, radius, spacing } from "@/constants/theme";
 import { useTasteProfile } from "@/hooks/useTasteProfile";
-import { captureShelfPhoto } from "@/services/camera";
+import {
+  CameraPermissionError,
+  pickShelfPhoto,
+  type PhotoSource,
+} from "@/services/camera";
 import { buildQuery } from "@/services/search";
 import type { SearchRequest } from "@/types/search";
 import { parseSearchRequest } from "@/utils/scanSearch";
@@ -19,7 +26,19 @@ export default function Scan() {
   const { profile, failed } = useTasteProfile();
   const isReady = profile !== undefined || failed;
 
-  async function takePhoto() {
+  const [problem, setProblem] = useState<{
+    message: string;
+    showSettings?: boolean;
+  }>();
+  // Stops a second tap while the camera or gallery is opening.
+  const isPicking = useRef(false);
+
+  function openCamera() {
+    setProblem(undefined);
+    router.push("/pages/ShelfCamera");
+  }
+
+  async function addPhoto(source: PhotoSource) {
     // The saved taste is used when no search was chosen.
     const effective: SearchRequest | undefined =
       request ??
@@ -29,10 +48,32 @@ export default function Scan() {
     const query = effective ? buildQuery(effective, profile) : "";
     console.log("[scan] query:", query || "(none)");
 
-    // TODO: Send the query to POST /scan together with the photo.
-    const photo = await captureShelfPhoto();
-    // `navigate` so that a double tap doesn't open the screen twice.
-    router.navigate(topMatchesHref(photo.uri));
+    // TODO: Send the query with the photo once the server can rank by taste.
+    // On web a cancelled file dialog never answers, so don't lock there.
+    if (isPicking.current) return;
+    isPicking.current = Platform.OS !== "web";
+    setProblem(undefined);
+    try {
+      const photo = await pickShelfPhoto(source);
+      if (photo) router.navigate(topMatchesHref(photo.uri));
+    } catch (error) {
+      console.warn("Couldn't get a photo", error);
+      if (error instanceof CameraPermissionError) {
+        setProblem({
+          message: error.message,
+          showSettings: !error.canAskAgain && Platform.OS !== "web",
+        });
+      } else {
+        setProblem({
+          message:
+            source === "camera"
+              ? "Couldn't open the camera on this device."
+              : "Couldn't open the photo library.",
+        });
+      }
+    } finally {
+      isPicking.current = false;
+    }
   }
 
   return (
@@ -63,8 +104,26 @@ export default function Scan() {
       <View style={styles.container}>
         <View style={styles.photoWindow}>
           <Icon name="wine-outline" size={56} color={colors.accent} />
-          <Text style={styles.hint}>Camera preview coming soon</Text>
+          <Text style={styles.hint}>
+            Photograph the shelf straight on, close enough to read the labels
+          </Text>
         </View>
+        <Text style={styles.limit}>
+          Up to {MAX_BOTTLES_PER_ROW} bottles in a row. If there are more, only
+          the central part of the photo is read.
+        </Text>
+        {problem ? (
+          <Text style={styles.problem} accessibilityLiveRegion="polite">
+            {problem.message}
+          </Text>
+        ) : null}
+        {problem?.showSettings ? (
+          <AppButton
+            label="Open Settings"
+            variant="secondary"
+            onPress={() => Linking.openSettings()}
+          />
+        ) : null}
       </View>
 
       {/** Button to make a photo */}
@@ -74,7 +133,7 @@ export default function Scan() {
           accessibilityLabel="Take photo"
           accessibilityState={{ disabled: !isReady }}
           disabled={!isReady}
-          onPress={takePhoto}
+          onPress={openCamera}
           style={({ pressed }) => [
             styles.photoButton,
             pressed && styles.buttonPressed,
@@ -82,6 +141,13 @@ export default function Scan() {
         >
           <Icon name="camera" size={30} color={colors.onFilled} />
         </Pressable>
+        <AppButton
+          label="Choose from gallery"
+          icon="images-outline"
+          variant="text"
+          disabled={!isReady}
+          onPress={() => addPhoto("library")}
+        />
       </View>
     </View>
   );
@@ -116,6 +182,19 @@ const styles = StyleSheet.create({
 
   hint: {
     color: colors.textMuted,
+    textAlign: "center",
+  },
+
+  limit: {
+    marginTop: spacing.md,
+    color: colors.textMuted,
+    textAlign: "center",
+  },
+
+  problem: {
+    marginVertical: spacing.md,
+    color: colors.error,
+    textAlign: "center",
   },
 
   photoButton: {
@@ -133,6 +212,7 @@ const styles = StyleSheet.create({
 
   buttonContainer: {
     alignItems: "center",
+    gap: spacing.sm,
     paddingBottom: spacing.xl,
   },
 });

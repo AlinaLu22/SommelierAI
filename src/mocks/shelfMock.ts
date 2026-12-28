@@ -1,21 +1,9 @@
 import { mockWine } from "@/mocks/wineMock";
-import type { BoundingBox, WineMatch } from "@/types/match";
+import type { Wine } from "@/types/wine";
 
-// Made up, like the rest of the mock data.
+// Made up. Sample wines for the developer menu and for testing screens.
 
-/** The box around the bottle in position 0–4 of the mock shelf photo. */
-function bottleBox(position: number): BoundingBox {
-  const centre = 140 + position * 230;
-  return {
-    x: (centre - 85) / 1200,
-    y: 120 / 800,
-    width: 170 / 1200,
-    height: 575 / 800,
-  };
-}
-
-/** Every bottle "recognised" on the shelf, in shelf order. */
-export const mockShelfWines: WineMatch[] = [
+export const mockShelfWines: (Wine & { shortDescription?: string })[] = [
   {
     id: "wine-002",
     name: "Old Vine Merlot",
@@ -30,10 +18,8 @@ export const mockShelfWines: WineMatch[] = [
     description:
       "A soft, easy-drinking Merlot with ripe plum, red cherry and a little cocoa on the finish.",
     imageUri: mockWine.imageUri,
-    matchScore: 0.61,
-    bbox: bottleBox(0),
   },
-  { ...mockWine, matchScore: 0.92, bbox: bottleBox(1) },
+  mockWine,
   {
     id: "wine-003",
     name: "Coastal Chardonnay",
@@ -48,8 +34,6 @@ export const mockShelfWines: WineMatch[] = [
     description:
       "A bright Chardonnay with lemon, green apple and a light touch of oak. Serve well chilled with fish or salads.",
     imageUri: mockWine.imageUri,
-    matchScore: 0.88,
-    bbox: bottleBox(2),
   },
   {
     id: "wine-004",
@@ -65,8 +49,6 @@ export const mockShelfWines: WineMatch[] = [
     description:
       "A dry, pale rosé full of fresh strawberry and watermelon, with a clean mineral finish.",
     imageUri: mockWine.imageUri,
-    matchScore: 0.97,
-    bbox: bottleBox(3),
   },
   {
     id: "wine-005",
@@ -82,7 +64,5 @@ export const mockShelfWines: WineMatch[] = [
     description:
       "A traditional-method sparkling wine with fine bubbles and notes of brioche and ripe pear.",
     imageUri: mockWine.imageUri,
-    matchScore: 0.55,
-    bbox: bottleBox(4),
   },
 ];

@@ -7,13 +7,22 @@ import { StateCard } from "@/components/extras/StateCard";
 import { Card, EmptyText } from "@/components/ui/Card";
 import { colors, shadows } from "@/constants/theme";
 import { useRecipe } from "@/hooks/useRecipe";
+import { useWineExtras } from "@/hooks/useWineExtras";
+import { pairingNoteFor } from "@/services/recipeDatabase";
+import { toWineGroup } from "@/utils/wineGroup";
 
 export default function DishRecipe() {
-  const { recipeId = "" } = useLocalSearchParams<{
+  const { wineId = "", recipeId = "" } = useLocalSearchParams<{
     wineId?: string;
     recipeId?: string;
   }>();
-  const { data, isLoading, error, retry } = useRecipe(recipeId);
+  const { data: recipe, isLoading, error, retry } = useRecipe(recipeId);
+  const { data: extras } = useWineExtras(wineId);
+
+  // The recipe was picked for this wine's style, so explain it for that style.
+  const group = extras ? toWineGroup(extras.wine) : null;
+  const note = group ? pairingNoteFor(recipeId, group) : undefined;
+  const data = recipe && note ? { ...recipe, pairingNote: note } : recipe;
 
   return (
     <ExtraScreen title={data?.title ?? "Recipe"}>

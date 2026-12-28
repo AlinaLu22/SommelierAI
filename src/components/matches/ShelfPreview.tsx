@@ -4,19 +4,23 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { EmptyText } from "@/components/ui/Card";
 import { colors, radius } from "@/constants/theme";
-import { shelfPhotoSource } from "@/services/camera";
-import type { WineMatch } from "@/types/match";
+import type { ScannedBottle } from "@/types/match";
 
-const MAX_HEIGHT = 260;
+const MAX_HEIGHT = 420;
+
+export const STATUS_COLORS: Record<ScannedBottle["status"], string> = {
+  recognized: colors.kosher,
+  uncertain: "#B36B00",
+  not_recognized: colors.notKosher,
+};
 
 type Props = {
   uri: string;
-  /** In ranking order; the first one is numbered 1. */
-  matches: WineMatch[];
+  bottles: ScannedBottle[];
 };
 
-/** The shelf photo, with the matched bottles outlined and numbered. */
-export function ShelfPreview({ uri, matches }: Props) {
+/** The shelf photo with every found bottle outlined and numbered. */
+export function ShelfPreview({ uri, bottles }: Props) {
   // Width ÷ height of the photo, known once it has loaded.
   const [aspectRatio, setAspectRatio] = useState<number>();
   const [failed, setFailed] = useState(false);
@@ -36,7 +40,7 @@ export function ShelfPreview({ uri, matches }: Props) {
       ]}
     >
       <Image
-        source={shelfPhotoSource(uri)}
+        source={{ uri }}
         style={StyleSheet.absoluteFill}
         contentFit="contain"
         accessibilityLabel="Your shelf photo"
@@ -48,26 +52,34 @@ export function ShelfPreview({ uri, matches }: Props) {
         onError={() => setFailed(true)}
       />
       {aspectRatio
-        ? matches.map(({ id, bbox }, index) =>
-            bbox ? (
-              <View
-                key={id}
-                style={[
-                  styles.box,
-                  {
-                    left: `${bbox.x * 100}%`,
-                    top: `${bbox.y * 100}%`,
-                    width: `${bbox.width * 100}%`,
-                    height: `${bbox.height * 100}%`,
-                  },
-                ]}
-              >
-                <Text style={styles.number} maxFontSizeMultiplier={1.2}>
-                  {index + 1}
+        ? bottles.map(({ index, bbox, status }) => (
+            <View
+              key={index}
+              style={[
+                styles.box,
+                {
+                  borderColor: STATUS_COLORS[status],
+                  left: `${bbox.x * 100}%`,
+                  top: `${bbox.y * 100}%`,
+                  width: `${bbox.width * 100}%`,
+                  height: `${bbox.height * 100}%`,
+                },
+              ]}
+            >
+              {/* Unrecognised bottles aren't numbered, to keep the photo clear. */}
+              {status === "not_recognized" ? null : (
+                <Text
+                  style={[
+                    styles.number,
+                    { backgroundColor: STATUS_COLORS[status] },
+                  ]}
+                  allowFontScaling={false}
+                >
+                  {index}
                 </Text>
-              </View>
-            ) : null,
-          )
+              )}
+            </View>
+          ))
         : null}
     </View>
   );
@@ -84,21 +96,17 @@ const styles = StyleSheet.create({
   box: {
     position: "absolute",
     alignItems: "center",
-    borderWidth: 2,
-    borderColor: colors.accent,
-    borderRadius: radius.sm,
-    backgroundColor: "rgba(123, 30, 58, 0.3)",
+    borderWidth: 1.5,
+    borderRadius: 4,
   },
   number: {
-    minWidth: 24,
-    marginTop: 4,
+    minWidth: 16,
     overflow: "hidden",
     borderRadius: radius.pill,
-    backgroundColor: colors.accent,
     color: colors.onFilled,
-    fontSize: 14,
+    fontSize: 10,
     fontWeight: "700",
-    lineHeight: 24,
+    lineHeight: 16,
     textAlign: "center",
   },
 });

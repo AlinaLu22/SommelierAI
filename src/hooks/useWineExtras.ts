@@ -1,6 +1,7 @@
 import { useFavorites } from "@/hooks/useFavorites";
 import { useLoader } from "@/hooks/useLoader";
 import { usePurchases } from "@/hooks/usePurchases";
+import { isWineExtras } from "@/services/purchases";
 import { getExtrasForWine } from "@/services/wineExtras";
 import type { WineExtras } from "@/types/favorite";
 import type { Loadable } from "@/types/loadable";
@@ -15,9 +16,9 @@ async function loadExtras(wineJson: string): Promise<WineWithExtras> {
 }
 
 /**
- * A favorite shows its saved extras. Otherwise the wine saved with a purchase
- * gets the ones it would be saved with. `data` is `null` for a wine that is in
- * neither list.
+ * A favorite shows its saved extras, and so does a purchase. Only a purchase
+ * that has none yet (it is still being upgraded) gets some picked. `data` is
+ * `null` for a wine that is in neither list.
  */
 export function useWineExtras(wineId: string): Loadable<WineWithExtras> {
   const {
@@ -31,13 +32,26 @@ export function useWineExtras(wineId: string): Loadable<WineWithExtras> {
     refresh: refreshPurchases,
   } = usePurchases();
   const favorite = favorites?.find((item) => item.wine.id === wineId);
-  const bought = purchases?.find((item) => item.wine.id === wineId)?.wine;
+  const purchase = purchases?.find((item) => item.wine.id === wineId);
+  const bought = purchase?.wine;
+  const savedExtras = isWineExtras(purchase?.extras)
+    ? purchase.extras
+    : undefined;
   const loaded = useLoader(
-    favorites && !favorite && bought ? JSON.stringify(bought) : undefined,
+    favorites && !favorite && bought && !savedExtras
+      ? JSON.stringify(bought)
+      : undefined,
     loadExtras,
   );
 
   if (favorite) return { ...loaded, data: favorite, isLoading: false };
+  if (bought && savedExtras) {
+    return {
+      ...loaded,
+      data: { ...savedExtras, wine: bought },
+      isLoading: false,
+    };
+  }
 
   if (favoritesFailed || purchasesFailed) {
     return {

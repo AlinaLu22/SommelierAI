@@ -24,6 +24,7 @@ export function PurchaseRow({
   onDelete,
 }: Props) {
   const { wine } = purchase;
+  const dish = purchase.extras?.foodPairing[0];
 
   return (
     // Swiping left reveals the delete action.
@@ -64,6 +65,11 @@ export function PurchaseRow({
               {wine.winery}
             </Text>
             <Text style={styles.date}>{formatDate(purchase.purchasedAt)}</Text>
+            {dish ? (
+              <Text style={styles.dish} numberOfLines={1}>
+                Pairs with: {dish.dish}
+              </Text>
+            ) : null}
           </View>
         </Pressable>
         <IconButton
@@ -136,6 +142,10 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   date: {
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  dish: {
     fontSize: 13,
     color: colors.textMuted,
   },

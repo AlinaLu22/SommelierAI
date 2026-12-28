@@ -1,23 +1,35 @@
-import { mockShelfWines } from "@/mocks/shelfMock";
-import type { ShelfPhoto, WineMatch } from "@/types/match";
+import { recogniseShelf } from "@/services/recognitionApi";
+import { saveScannedWines } from "@/services/scannedWines";
+import type { ScannedBottle, ShelfScan, ShelfWine } from "@/types/match";
 
-const MAX_MATCHES = 3;
-const MOCK_DELAY_MS = 1500;
-
-/** Finds the bottles in a shelf photo and scores them. */
-function recogniseBottles(photo: ShelfPhoto): Promise<WineMatch[]> {
-  // TODO: Replace with the real recognition and matching model. Resolve with
-  // `[]` if no bottle is recognised, and reject if the request fails.
-  console.log("[matching] using mock bottles for", photo.uri);
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(mockShelfWines), MOCK_DELAY_MS);
-  });
+/** One entry per different wine: recognized ones first, then by confidence. */
+export function groupWines(bottles: ScannedBottle[]): ShelfWine[] {
+  const found = new Map<string, ShelfWine>();
+  for (const { wine, status, confidence, index } of bottles) {
+    if (!wine || status === "not_recognized") continue;
+    const entry = found.get(wine.id);
+    if (!entry) {
+      found.set(wine.id, { wine, status, confidence, bottleNumbers: [index] });
+      continue;
+    }
+    entry.bottleNumbers.push(index);
+    if (confidence > entry.confidence) {
+      Object.assign(entry, { wine, status, confidence });
+    }
+  }
+  return [...found.values()].sort(
+    (a, b) =>
+      Number(b.status === "recognized") - Number(a.status === "recognized") ||
+      b.confidence - a.confidence,
+  );
 }
 
-/** The best-matching wines on the shelf, best first. */
-export async function findTopMatches(photo: ShelfPhoto): Promise<WineMatch[]> {
-  const bottles = await recogniseBottles(photo);
-  return [...bottles]
-    .sort((a, b) => b.matchScore - a.matchScore)
-    .slice(0, MAX_MATCHES);
+/** Finds every bottle on the photo and what is known about it. */
+export async function scanShelf(uri: string): Promise<ShelfScan> {
+  const { bottles, skippedBottles, warnings } = await recogniseShelf({ uri });
+  const wines = groupWines(bottles);
+  await saveScannedWines(wines.map((entry) => entry.wine)).catch(
+    (error: unknown) => console.warn("Couldn't keep the scanned wines", error),
+  );
+  return { bottles, skippedBottles, warnings, wines };
 }

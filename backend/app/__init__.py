@@ -1,0 +1,1 @@
+"""Wine shelf recognition service."""

@@ -1,17 +1,19 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { MatchThumbnail } from "@/components/matches/MatchThumbnail";
+import { STATUS_COLORS } from "@/components/matches/ShelfPreview";
 import { Icon } from "@/components/ui/Icon";
-import { KosherBadge } from "@/components/wine/KosherBadge";
 import { colors, radius, shadows, spacing } from "@/constants/theme";
-import type { WineMatch } from "@/types/match";
+import type { ShelfWine } from "@/types/match";
 
 type Props = {
-  wine: WineMatch;
+  entry: ShelfWine;
   onPress: () => void;
 };
 
-export function MatchRow({ wine, onPress }: Props) {
+export function MatchRow({ entry, onPress }: Props) {
+  const { wine, status, bottleNumbers } = entry;
+  const details = [wine.year, wine.region].filter(Boolean).join(" · ");
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -19,28 +21,24 @@ export function MatchRow({ wine, onPress }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <MatchThumbnail uri={wine.imageUri} />
+      <View style={[styles.number, { backgroundColor: STATUS_COLORS[status] }]}>
+        <Text style={styles.numberLabel} allowFontScaling={false}>
+          {bottleNumbers[0]}
+        </Text>
+      </View>
       <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={2}>
-          {wine.name}
+        <Text style={styles.name}>{wine.name}</Text>
+        <Text style={styles.winery}>{wine.winery}</Text>
+        {details ? <Text style={styles.details}>{details}</Text> : null}
+        <Text style={styles.description} numberOfLines={3}>
+          {wine.description}
         </Text>
-        <Text style={styles.subtitle} numberOfLines={2}>
-          {wine.shortDescription ?? wine.winery}
+        <Text style={[styles.status, { color: STATUS_COLORS[status] }]}>
+          {status === "recognized" ? "Recognised" : "Best guess — check the label"}
+          {bottleNumbers.length > 1 ? ` · ${bottleNumbers.length} bottles` : ""}
         </Text>
       </View>
-      <View style={styles.side}>
-        <View
-          style={styles.rating}
-          accessible
-          accessibilityLabel={`Rated ${wine.rating.toFixed(1)} out of 5`}
-        >
-          <Icon name="star" size={18} color={colors.accent} />
-          <Text style={styles.ratingValue}>{wine.rating.toFixed(1)}</Text>
-        </View>
-        <View>
-          <KosherBadge isKosher={wine.isKosher} />
-        </View>
-      </View>
+      <Icon name="chevron-forward" size={20} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -58,31 +56,42 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.75,
   },
+  number: {
+    minWidth: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+  },
+  numberLabel: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.onFilled,
+  },
   info: {
     flex: 1,
-    gap: spacing.xs,
+    gap: 2,
   },
   name: {
     fontSize: 16,
     fontWeight: "700",
     color: colors.text,
   },
-  subtitle: {
+  winery: {
     fontSize: 14,
+    fontWeight: "600",
+    color: colors.accent,
+  },
+  details: {
+    fontSize: 13,
     color: colors.textMuted,
   },
-  side: {
-    alignItems: "flex-end",
-    gap: spacing.sm,
-  },
-  rating: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  ratingValue: {
-    fontSize: 18,
-    fontWeight: "700",
+  description: {
+    fontSize: 14,
     color: colors.text,
+  },
+  status: {
+    fontSize: 12,
+    fontWeight: "700",
   },
 });

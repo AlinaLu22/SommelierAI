@@ -8,6 +8,21 @@ export type DishCategory =
 
 export type Kashrut = "meat" | "dairy" | "parve";
 
+/** The wine styles the recipe database is sorted by (sparkling is not part of it). */
+export type WineGroup =
+  | "rose-dry"
+  | "rose-semi-dry"
+  | "rose-semi-sweet"
+  | "rose-sweet"
+  | "white-dry"
+  | "white-semi-dry"
+  | "white-semi-sweet"
+  | "white-sweet"
+  | "red-dry"
+  | "red-semi-dry"
+  | "red-semi-sweet"
+  | "red-sweet";
+
 /** A dish suggested for a wine. */
 export type FoodPairing = {
   id: string;
